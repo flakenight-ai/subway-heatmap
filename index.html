@@ -120,7 +120,7 @@ details p{margin:6px 0}
  <details>
   <summary>계산 방식</summary>
   <p>각 지점의 온도 = 반경 안에 있는 모든 역의 <b>가중치 × 거리 감쇠</b>를 더한 값. 거리 감쇠 = (1 − (거리/반경)²)².</p>
-  <p>같은 노선의 역이 여러 개 닿는 지점에서는 그 노선에서 가장 큰 값 하나만 반영하고, 노선끼리는 더합니다. 그래서 한 노선을 따라 역이 촘촘하다고 점수가 부풀지 않고, 노선이 많이 지나는 곳일수록 높아집니다.</p>
+  <p>같은 노선의 역이 여러 개 닿는 지점에서는 그 노선에서 가장 가까운 역의 값 하나만 반영하고, 노선끼리는 더합니다. 그래서 한 노선을 따라 역이 촘촘하다고 점수가 부풀지 않고, 노선이 많이 지나는 곳일수록 높아집니다.</p>
   <p>다중 노선 보너스: 최종 온도 = 노선 합 × (1 + 보너스 × (유효 노선 수 − 1)). 유효 노선 수 = 노선 합 ÷ 가장 큰 노선 값이라, 비슷한 세기의 노선이 많이 겹칠수록 커지고, 멀리서 살짝 닿는 노선은 거의 세지 않습니다. 반경 경계에서 색이 끊기지 않게 하려고 노선 개수를 그대로 세지 않았습니다.</p>
   <p>역이 각 노선에 주는 값 = 노선 배율 × 환승역 가점(1 + 가점 × (노선 수 − 1)) × 거리 감쇠. 환승역도 모든 노선에 온전한 값을 주므로, 환승역 옆에서는 그 역의 노선 값이 그대로 반영됩니다. 노선 배율은 광역철도(GTX-A·B·C, 신분당선, 계획 중인 신안산선·남부광역급행철도)가 가점, 경전철이 감점, 그 밖의 노선(1~9호선, 인천1호선, 공항철도, 수인분당선, 경의중앙선, 경춘선, 경강선, 서해선 등)은 1입니다.</p>
   <p>색은 기본으로 로그 스케일(log(1+점수)/log(1+상한))이라, 역 1~2개 지역과 도심 사이의 차이가 모두 보입니다. 두 역의 반경이 겹치는 곳은 두 값을 더하므로, 역이 촘촘한 도심은 역 바로 앞보다 역 사이가 더 뜨거울 수도 있습니다. 거리는 직선거리이며 실제 도보 경로는 보통 1.2~1.4배입니다.</p>
@@ -149,6 +149,7 @@ const wOf=(n,a)=>1+a*(n-1);
 const EXP=new Set(['GTX-A','GTX-B','GTX-C','신분당선','신안산선','남부광역급행철도']);
 const LRT=new Set(['의정부경전철','용인경전철','우이신설선','신림선','김포도시철도','인천2호선','인천공항 자기부상','위례선','동북선','서부선','면목선','목동선','난곡선','강북횡단선','위례신사선']);
 const lType=i=>EXP.has(D.lines[i].n)?'x':LRT.has(D.lines[i].n)?'l':'n';
+const pos=(s,l)=>s.lc?.[l]||[s.a,s.g];
 function shares(s,plan,o=st()){const ls=plan?[...s.o,...s.p]:s.o;const v=ls.map(i=>{const t=lType(i);return [i,t=='x'?o.gx:t=='l'?o.lt:1]}).sort((x,y)=>y[1]-x[1]);const tb=1+o.a*(v.length-1);return v.map(([i,x])=>[i,x*tb])}
 function sW(s,plan,o=st()){const n=nL(s,plan);return n?1+o.a*(n-1):0}
 const LL=(a,g)=>new K.LatLng(a,g);
@@ -173,16 +174,16 @@ function makeHeat(){
   const {a,maxd,cap,lg,plan}=st(),S=3,W=Math.ceil(sw/S)+1,Hh=Math.ceil(sh/S)+1;
   const p0=proj.coordsFromContainerPoint(new K.Point(0,sh/2)),p1=proj.coordsFromContainerPoint(new K.Point(100,sh/2));
   const mpp=hav(p0.getLat(),p0.getLng(),p1.getLat(),p1.getLng())/100;
-  const o=st(),F=new Float32Array(W*Hh),M=new Float32Array(W*Hh),X=new Float32Array(W*Hh),byL=new Map(),R=maxd/mpp/S,R2=R*R;
+  const o=st(),F=new Float32Array(W*Hh),M=new Float32Array(W*Hh),Dm=new Float32Array(W*Hh),X=new Float32Array(W*Hh),byL=new Map(),R=maxd/mpp/S,R2=R*R;
   for(const s of D.st)for(const [l,sh] of shares(s,plan,o)){if(!byL.has(l))byL.set(l,[]);byL.get(l).push([s,sh])}
-  for(const arr of byL.values()){
+  for(const [l,arr] of byL){
    let bx0=W,bx1=-1,by0=Hh,by1=-1;
    for(const [s,w] of arr){
-    const p=P(s.a,s.g),cx=p.x/S,cy=p.y/S;
+    const p=P(...pos(s,l)),cx=p.x/S,cy=p.y/S;
     if(cx<-R||cy<-R||cx>W+R||cy>Hh+R)continue;
     const x0=Math.max(0,Math.floor(cx-R)),x1=Math.min(W-1,Math.ceil(cx+R)),y0=Math.max(0,Math.floor(cy-R)),y1=Math.min(Hh-1,Math.ceil(cy+R));
-    if(bx1<0)M.fill(0);bx0=Math.min(bx0,x0);bx1=Math.max(bx1,x1);by0=Math.min(by0,y0);by1=Math.max(by1,y1);
-    for(let y=y0;y<=y1;y++){const dy=y-cy,row=y*W;for(let x=x0;x<=x1;x++){const dx=x-cx,r2=(dx*dx+dy*dy)/R2;if(r2<1){const q=1-r2,v=w*q*q;if(v>M[row+x])M[row+x]=v}}}
+    if(bx1<0){M.fill(0);Dm.fill(1)}bx0=Math.min(bx0,x0);bx1=Math.max(bx1,x1);by0=Math.min(by0,y0);by1=Math.max(by1,y1);
+    for(let y=y0;y<=y1;y++){const dy=y-cy,row=y*W;for(let x=x0;x<=x1;x++){const dx=x-cx,r2=(dx*dx+dy*dy)/R2;if(r2<Dm[row+x]){const q=1-r2;Dm[row+x]=r2;M[row+x]=w*q*q}}}
    }
    for(let y=by0;y<=by1;y++){const row=y*W;for(let x=bx0;x<=bx1;x++){const q=M[row+x];F[row+x]+=q;if(q>X[row+x])X[row+x]=q}}
   }
@@ -218,8 +219,9 @@ const chips=s=>`<div class="chips">${s.o.map(i=>`<span class="chip" style="backg
 function setPick(a,g){pick.setPosition(LL(a,g));pick.setMap(map)}
 function score(la,lg){
  const o=st(),{maxd,plan}=o;let best=null;const per=new Map();
- for(const s of D.st){if(!nL(s,plan))continue;const d=hav(la,lg,s.a,s.g);if(!best||d<best.d)best={s,d};const k=kern(d,maxd);if(k>0)for(const [l,sh] of shares(s,plan,o)){const c=sh*k,cur=per.get(l);if(!cur||c>cur.c)per.set(l,{s,l,d,c})}}
- const list=[...per.values()].sort((x,y)=>y.c-x.c);const sum=list.reduce((t,x)=>t+x.c,0),ne=list.length?sum/list[0].c:0;return {total:boost(sum,list[0]?.c||1,o.mb),sum,ne,list,best};
+ for(const s of D.st){if(!nL(s,plan))continue;const d0=hav(la,lg,s.a,s.g);if(!best||d0<best.d)best={s,d:d0};if(d0>maxd+800)continue;
+  for(const [l,sh] of shares(s,plan,o)){const [pa,pg]=pos(s,l),d=hav(la,lg,pa,pg),k=kern(d,maxd);if(k<=0)continue;const cur=per.get(l);if(!cur||d<cur.d)per.set(l,{s,l,d,c:sh*k})}}
+ const list=[...per.values()].sort((x,y)=>y.c-x.c),mx=list.reduce((m,x)=>Math.max(m,x.c),0);const sum=list.reduce((t,x)=>t+x.c,0),ne=list.length?sum/mx:0;return {total:boost(sum,mx||1,o.mb),sum,ne,list,best};
 }
 function showStation(s){
  const {a,plan}=st(),n=nL(s,plan);selSt=s;setPick(s.a,s.g);
