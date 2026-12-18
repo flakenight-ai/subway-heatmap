@@ -83,8 +83,8 @@ details p{margin:6px 0}
  </section>
  <section class="ctl">
   <h2>히트맵 설정</h2>
-  <label class="r">환승 가중치 <output id="aOut">0.5</output>
-   <input type="range" id="alpha" min="0" max="1" step="0.05" value="0.5">
+  <label class="r">환승역 가점 <output id="aOut">0.25</output>
+   <input type="range" id="alpha" min="0" max="1" step="0.05" value="0.25">
    <small id="aNote"></small>
   </label>
   <label class="r">광역철도 가점 <output id="gOut">×2.0</output>
@@ -103,9 +103,9 @@ details p{margin:6px 0}
    <input type="range" id="maxd" min="500" max="3000" step="100" value="1500">
    <small>역에서 이 거리를 넘으면 그 역의 영향은 0입니다. 역 바로 앞이 1, 반경 끝으로 갈수록 부드럽게 줄어듭니다.</small>
   </label>
-  <label class="r">색 상한 <output id="cOut">6.0</output>
-   <input type="range" id="cap" min="1.5" max="15" step="0.5" value="6">
-   <small>합산 점수가 이 값 이상이면 가장 붉은색으로 칠합니다. 기본 설정에서 수도권 최고치는 약 11, 상위 1%는 약 5입니다.</small>
+  <label class="r">색 상한 <output id="cOut">12.0</output>
+   <input type="range" id="cap" min="2" max="40" step="1" value="12">
+   <small>합산 점수가 이 값 이상이면 가장 붉은색으로 칠합니다. 기본 설정에서 수도권 최고치는 약 30, 상위 1%는 약 13입니다.</small>
   </label>
   <label class="chk"><input type="checkbox" id="logs" checked> 로그 스케일 (낮은 값과 높은 값의 차이를 함께 보기)</label>
   <label class="chk"><input type="checkbox" id="plan"> 계획·공사 중 노선까지 포함</label>
@@ -122,7 +122,7 @@ details p{margin:6px 0}
   <p>각 지점의 온도 = 반경 안에 있는 모든 역의 <b>가중치 × 거리 감쇠</b>를 더한 값. 거리 감쇠 = (1 − (거리/반경)²)².</p>
   <p>같은 노선의 역이 여러 개 닿는 지점에서는 그 노선에서 가장 큰 값 하나만 반영하고, 노선끼리는 더합니다. 그래서 한 노선을 따라 역이 촘촘하다고 점수가 부풀지 않고, 노선이 많이 지나는 곳일수록 높아집니다.</p>
   <p>다중 노선 보너스: 최종 온도 = 노선 합 × (1 + 보너스 × (유효 노선 수 − 1)). 유효 노선 수 = 노선 합 ÷ 가장 큰 노선 값이라, 비슷한 세기의 노선이 많이 겹칠수록 커지고, 멀리서 살짝 닿는 노선은 거의 세지 않습니다. 반경 경계에서 색이 끊기지 않게 하려고 노선 개수를 그대로 세지 않았습니다.</p>
-  <p>역 가중치 = 가장 높은 노선 배율 + 환승 가중치 × (나머지 노선 배율의 합). 노선 배율은 광역철도(GTX-A·B·C, 신분당선, 계획 중인 신안산선·남부광역급행철도)가 가점, 경전철이 감점, 그 밖의 노선(1~9호선, 인천1호선, 공항철도, 수인분당선, 경의중앙선, 경춘선, 경강선, 서해선 등)은 1입니다.</p>
+  <p>역이 각 노선에 주는 값 = 노선 배율 × 환승역 가점(1 + 가점 × (노선 수 − 1)) × 거리 감쇠. 환승역도 모든 노선에 온전한 값을 주므로, 환승역 옆에서는 그 역의 노선 값이 그대로 반영됩니다. 노선 배율은 광역철도(GTX-A·B·C, 신분당선, 계획 중인 신안산선·남부광역급행철도)가 가점, 경전철이 감점, 그 밖의 노선(1~9호선, 인천1호선, 공항철도, 수인분당선, 경의중앙선, 경춘선, 경강선, 서해선 등)은 1입니다.</p>
   <p>색은 기본으로 로그 스케일(log(1+점수)/log(1+상한))이라, 역 1~2개 지역과 도심 사이의 차이가 모두 보입니다. 두 역의 반경이 겹치는 곳은 두 값을 더하므로, 역이 촘촘한 도심은 역 바로 앞보다 역 사이가 더 뜨거울 수도 있습니다. 거리는 직선거리이며 실제 도보 경로는 보통 1.2~1.4배입니다.</p>
   <p>운행 기준: 2026년 12월. 신안산선·위례선·동북선·7호선 옥정/청라 연장·GTX-B·C, GTX-A 삼성역은 미개통으로 계획 노선에 넣었습니다.</p>
  </details>
@@ -149,8 +149,8 @@ const wOf=(n,a)=>1+a*(n-1);
 const EXP=new Set(['GTX-A','GTX-B','GTX-C','신분당선','신안산선','남부광역급행철도']);
 const LRT=new Set(['의정부경전철','용인경전철','우이신설선','신림선','김포도시철도','인천2호선','인천공항 자기부상','위례선','동북선','서부선','면목선','목동선','난곡선','강북횡단선','위례신사선']);
 const lType=i=>EXP.has(D.lines[i].n)?'x':LRT.has(D.lines[i].n)?'l':'n';
-function shares(s,plan,o=st()){const ls=plan?[...s.o,...s.p]:s.o;const v=ls.map(i=>{const t=lType(i);return [i,t=='x'?o.gx:t=='l'?o.lt:1]}).sort((x,y)=>y[1]-x[1]);return v.map(([i,x],j)=>[i,j?o.a*x:x])}
-function sW(s,plan,o=st()){const ls=plan?[...s.o,...s.p]:s.o;if(!ls.length)return 0;const v=ls.map(i=>{const t=lType(i);return t=='x'?o.gx:t=='l'?o.lt:1}).sort((x,y)=>y-x);return v[0]+o.a*v.slice(1).reduce((x,y)=>x+y,0)}
+function shares(s,plan,o=st()){const ls=plan?[...s.o,...s.p]:s.o;const v=ls.map(i=>{const t=lType(i);return [i,t=='x'?o.gx:t=='l'?o.lt:1]}).sort((x,y)=>y[1]-x[1]);const tb=1+o.a*(v.length-1);return v.map(([i,x])=>[i,x*tb])}
+function sW(s,plan,o=st()){const n=nL(s,plan);return n?1+o.a*(n-1):0}
 const LL=(a,g)=>new K.LatLng(a,g);
 function hav(a1,g1,a2,g2){const r=Math.PI/180,x=(g2-g1)*r*Math.cos((a1+a2)/2*r),y=(a2-a1)*r;return Math.hypot(x,y)*6371000}
 
@@ -223,7 +223,7 @@ function score(la,lg){
 }
 function showStation(s){
  const {a,plan}=st(),n=nL(s,plan);selSt=s;setPick(s.a,s.g);
- $('info').innerHTML=`<div class="nm">${esc(s.n)}</div>${chips(s)}<div>${n?`가중치 <b>×${sW(s,plan).toFixed(2)}</b> · 반경 ${(st().maxd/1000).toFixed(1)}km 안에 영향`:'현재 운행 노선 없음 (계획 노선만)'}</div><div class="muted" style="margin-top:6px">역 위치의 온도 <b>${score(s.a,s.g).total.toFixed(2)}</b> (주변 역 합산)</div>`;
+ $('info').innerHTML=`<div class="nm">${esc(s.n)}</div>${chips(s)}<div>${n?`환승역 가점 <b>×${sW(s,plan).toFixed(2)}</b> (노선마다 적용) · 반경 ${(st().maxd/1000).toFixed(1)}km 안에 영향`:'현재 운행 노선 없음 (계획 노선만)'}</div><div class="muted" style="margin-top:6px">역 위치의 온도 <b>${score(s.a,s.g).total.toFixed(2)}</b> (주변 역 합산)</div>`;
 }
 function showPoint(la,lg){
  const r=score(la,lg),b=r.best;setPick(la,lg);selSt=null;
@@ -237,7 +237,7 @@ function figs(){
  $('fLn').textContent=new Set(on.flatMap(s=>plan?[...s.o,...s.p]:s.o)).size;
 }
 function aNote(){const a=+$('alpha').value;$('aOut').textContent=a.toFixed(2);
- $('aNote').textContent=a?`가장 강한 노선 1개는 그대로, 나머지 노선은 ×${a.toFixed(2)}로 더합니다. 일반 노선만 있으면 2개 노선 역 ×${wOf(2,a).toFixed(2)}, 3개 ×${wOf(3,a).toFixed(2)}, 4개 ×${wOf(4,a).toFixed(2)}`:'가중치 없음: 모든 역의 영향 세기가 같습니다.'}
+ $('aNote').textContent=a?`환승역은 그 역의 모든 노선 값에 배율을 곱합니다. 2개 노선 역 ×${wOf(2,a).toFixed(2)}, 3개 ×${wOf(3,a).toFixed(2)}, 4개 ×${wOf(4,a).toFixed(2)}`:'가점 없음: 환승역도 노선별로 일반 역과 같은 값을 냅니다.'}
 function dNote(){$('dOut').textContent=(+$('maxd').value/1000).toFixed(1)+'km';$('cOut').textContent=(+$('cap').value).toFixed(1);$('gOut').textContent='×'+(+$('gx').value).toFixed(1);$('lOut').textContent='×'+(+$('lt').value).toFixed(2);const b=+$('mb').value;$('bOut').textContent=b.toFixed(2);$('bNote').textContent=b?`한 지점에 영향을 주는 노선이 많을수록 합계에 배율을 더 곱합니다. 같은 세기의 노선 2개면 ×${(1+b).toFixed(2)}, 3개면 ×${(1+2*b).toFixed(2)}, 4개면 ×${(1+3*b).toFixed(2)}.`:'보너스 없음: 노선별 값을 단순히 더합니다.'}
 
 let raf=0;const redraw=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>heat.draw())};
