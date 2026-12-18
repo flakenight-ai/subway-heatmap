@@ -68,7 +68,7 @@ details p{margin:6px 0}
 <aside>
  <header>
   <h1>수도권 <b>역세권</b> 온도</h1>
-  <p class="lead">각 지점에 닿는 지하철 노선의 영향을 더해 온도처럼 칠한 역세권 지도입니다. 역에 가까울수록, 주변을 지나는 노선이 많을수록, 광역급행일수록 붉어집니다.</p>
+  <p class="lead">각 지점에 닿는 지하철 노선의 영향을 더해 온도처럼 칠한 역세권 지도입니다. 역에 가까울수록, 주변을 지나는 노선이 많을수록, 광역철도일수록 붉어집니다.</p>
  </header>
  <div class="figs">
   <div><strong id="fSt">–</strong>운행 중인 역</div>
@@ -87,9 +87,9 @@ details p{margin:6px 0}
    <input type="range" id="alpha" min="0" max="1" step="0.05" value="0.5">
    <small id="aNote"></small>
   </label>
-  <label class="r">광역급행 가점 <output id="gOut">×2.0</output>
+  <label class="r">광역철도 가점 <output id="gOut">×2.0</output>
    <input type="range" id="gx" min="1" max="3" step="0.1" value="2">
-   <small>GTX-A·B·C, 남부광역급행철도 노선의 영향 세기 배율. 1이면 일반 노선과 같습니다.</small>
+   <small>GTX-A·B·C, 신분당선처럼 요금이 비싼 광역 노선(계획 중인 신안산선·남부광역급행철도 포함)의 영향 세기 배율. 1이면 일반 노선과 같습니다.</small>
   </label>
   <label class="r">경전철 감점 <output id="lOut">×0.5</output>
    <input type="range" id="lt" min="0.2" max="1" step="0.05" value="0.5">
@@ -122,7 +122,7 @@ details p{margin:6px 0}
   <p>각 지점의 온도 = 반경 안에 있는 모든 역의 <b>가중치 × 거리 감쇠</b>를 더한 값. 거리 감쇠 = (1 − (거리/반경)²)².</p>
   <p>같은 노선의 역이 여러 개 닿는 지점에서는 그 노선에서 가장 큰 값 하나만 반영하고, 노선끼리는 더합니다. 그래서 한 노선을 따라 역이 촘촘하다고 점수가 부풀지 않고, 노선이 많이 지나는 곳일수록 높아집니다.</p>
   <p>다중 노선 보너스: 최종 온도 = 노선 합 × (1 + 보너스 × (유효 노선 수 − 1)). 유효 노선 수 = 노선 합 ÷ 가장 큰 노선 값이라, 비슷한 세기의 노선이 많이 겹칠수록 커지고, 멀리서 살짝 닿는 노선은 거의 세지 않습니다. 반경 경계에서 색이 끊기지 않게 하려고 노선 개수를 그대로 세지 않았습니다.</p>
-  <p>역 가중치 = 가장 높은 노선 배율 + 환승 가중치 × (나머지 노선 배율의 합). 노선 배율은 광역급행(GTX-A·B·C, 남부광역급행철도)이 가점, 경전철이 감점, 그 밖의 노선(1~9호선, 인천1호선, 신분당선, 공항철도, 수인분당선, 경의중앙선, 경춘선, 경강선, 서해선, 신안산선 등)은 1입니다.</p>
+  <p>역 가중치 = 가장 높은 노선 배율 + 환승 가중치 × (나머지 노선 배율의 합). 노선 배율은 광역철도(GTX-A·B·C, 신분당선, 계획 중인 신안산선·남부광역급행철도)가 가점, 경전철이 감점, 그 밖의 노선(1~9호선, 인천1호선, 공항철도, 수인분당선, 경의중앙선, 경춘선, 경강선, 서해선 등)은 1입니다.</p>
   <p>색은 기본으로 로그 스케일(log(1+점수)/log(1+상한))이라, 역 1~2개 지역과 도심 사이의 차이가 모두 보입니다. 두 역의 반경이 겹치는 곳은 두 값을 더하므로, 역이 촘촘한 도심은 역 바로 앞보다 역 사이가 더 뜨거울 수도 있습니다. 거리는 직선거리이며 실제 도보 경로는 보통 1.2~1.4배입니다.</p>
   <p>운행 기준: 2026년 12월. 신안산선·위례선·동북선·7호선 옥정/청라 연장·GTX-B·C, GTX-A 삼성역은 미개통으로 계획 노선에 넣었습니다.</p>
  </details>
@@ -146,7 +146,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const st=()=>({a:+$('alpha').value,maxd:+$('maxd').value,mb:+$('mb').value,gx:+$('gx').value,lt:+$('lt').value,cap:+$('cap').value,lg:$('logs').checked,plan:$('plan').checked});
 const nL=(s,plan)=>s.o.length+(plan?s.p.length:0);
 const wOf=(n,a)=>1+a*(n-1);
-const EXP=new Set(['GTX-A','GTX-B','GTX-C','남부광역급행철도']);
+const EXP=new Set(['GTX-A','GTX-B','GTX-C','신분당선','신안산선','남부광역급행철도']);
 const LRT=new Set(['의정부경전철','용인경전철','우이신설선','신림선','김포도시철도','인천2호선','인천공항 자기부상','위례선','동북선','서부선','면목선','목동선','난곡선','강북횡단선','위례신사선']);
 const lType=i=>EXP.has(D.lines[i].n)?'x':LRT.has(D.lines[i].n)?'l':'n';
 function shares(s,plan,o=st()){const ls=plan?[...s.o,...s.p]:s.o;const v=ls.map(i=>{const t=lType(i);return [i,t=='x'?o.gx:t=='l'?o.lt:1]}).sort((x,y)=>y[1]-x[1]);return v.map(([i,x],j)=>[i,j?o.a*x:x])}
@@ -214,7 +214,7 @@ function drawSt(){
  lvl();
 }
 function lvl(){const l=map.getLevel(),m=$('map');m.classList.toggle('labT',l<=6);m.classList.toggle('labA',l<=4)}
-const chips=s=>`<div class="chips">${s.o.map(i=>`<span class="chip" style="background:${D.lines[i].c}">${esc(D.lines[i].n)}${{x:' · 광역급행',l:' · 경전철',n:''}[lType(i)]}</span>`).join('')}${s.p.map(i=>`<span class="chip plan" style="color:${D.lines[i].c}">${esc(D.lines[i].n)} 예정</span>`).join('')}</div>`;
+const chips=s=>`<div class="chips">${s.o.map(i=>`<span class="chip" style="background:${D.lines[i].c}">${esc(D.lines[i].n)}${{x:' · 광역',l:' · 경전철',n:''}[lType(i)]}</span>`).join('')}${s.p.map(i=>`<span class="chip plan" style="color:${D.lines[i].c}">${esc(D.lines[i].n)} 예정</span>`).join('')}</div>`;
 function setPick(a,g){pick.setPosition(LL(a,g));pick.setMap(map)}
 function score(la,lg){
  const o=st(),{maxd,plan}=o;let best=null;const per=new Map();
