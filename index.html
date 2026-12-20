@@ -102,6 +102,10 @@ details p{margin:6px 0}
    <input type="range" id="alpha" min="0" max="1" step="0.05" value="0">
    <small id="aNote"></small>
   </label>
+  <label class="r">역 중요도 반영 <output id="giOut">0.30</output>
+   <input type="range" id="gi" min="0" max="1" step="0.05" value="0.3">
+   <small id="giNote"></small>
+  </label>
   <label class="r">광역철도 가점 <output id="gOut">×2.0</output>
    <input type="range" id="gx" min="1" max="3" step="0.1" value="2">
    <small>GTX-A·B·C, 신분당선처럼 요금이 비싼 광역 노선(계획 중인 신안산선·남부광역급행철도 포함)의 영향 세기 배율. 1이면 일반 노선과 같습니다.</small>
@@ -118,9 +122,9 @@ details p{margin:6px 0}
    <input type="range" id="maxd" min="500" max="3000" step="100" value="1500">
    <small>역에서 이 거리를 넘으면 그 역의 영향은 0입니다. 역 바로 앞이 1, 반경 끝으로 갈수록 부드럽게 줄어듭니다.</small>
   </label>
-  <label class="r">색 상한 <output id="cOut">8.0</output>
-   <input type="range" id="cap" min="2" max="40" step="1" value="8">
-   <small>합산 점수가 이 값 이상이면 가장 붉은색으로 칠합니다. 기본 설정에서 수도권 최고치는 약 15, 상위 1%는 약 7입니다.</small>
+  <label class="r">색 상한 <output id="cOut">12.0</output>
+   <input type="range" id="cap" min="2" max="40" step="1" value="12">
+   <small>합산 점수가 이 값 이상이면 가장 붉은색으로 칠합니다. 기본 설정에서 수도권 최고치는 약 29, 상위 1%는 약 10입니다.</small>
   </label>
   <label class="chk"><input type="checkbox" id="logs" checked> 로그 스케일 (낮은 값과 높은 값의 차이를 함께 보기)</label>
   <label class="chk"><input type="checkbox" id="plan"> 계획·공사 중 노선까지 포함</label>
@@ -139,7 +143,8 @@ details p{margin:6px 0}
   <p>다중 노선 보너스: 최종 온도 = 노선 합 × (1 + 보너스 × (유효 노선 수 − 1)). 유효 노선 수 = 노선 합 ÷ 가장 큰 노선 값이라, 비슷한 세기의 노선이 많이 겹칠수록 커지고, 멀리서 살짝 닿는 노선은 거의 세지 않습니다. 반경 경계에서 색이 끊기지 않게 하려고 노선 개수를 그대로 세지 않았습니다.</p>
   <p>역이 각 노선에 주는 값 = 노선 배율 × 환승역 가점(1 + 가점 × (노선 수 − 1)) × 거리 감쇠. 환승역도 모든 노선에 온전한 값을 주므로, 환승역 옆에서는 그 역의 노선 값이 그대로 반영됩니다. 노선 배율은 광역철도(GTX-A·B·C, 신분당선, 계획 중인 신안산선·남부광역급행철도)가 가점, 경전철이 감점, 그 밖의 노선(1~9호선, 인천1호선, 공항철도, 수인분당선, 경의중앙선, 경춘선, 경강선, 서해선 등)은 1입니다.</p>
   <p>색은 기본으로 로그 스케일(log(1+점수)/log(1+상한))이라, 역 1~2개 지역과 도심 사이의 차이가 모두 보입니다. 두 역의 반경이 겹치는 곳은 두 값을 더하므로, 역이 촘촘한 도심은 역 바로 앞보다 역 사이가 더 뜨거울 수도 있습니다. 거리는 직선거리이며 실제 도보 경로는 보통 1.2~1.4배입니다.</p>
-  <p><b>일자리 점수</b> = 이 지점에서 지하철로 갈 수 있는 일자리 수를 이동시간으로 깎아 더한 값(중력모형). ① 통계청 2024년 100m 격자 종사자 수를, 격자 중심에서 1km 안에 있는 역에 나눠 줍니다. 노선마다 가장 가까운 역 하나씩을 후보로 두고 거리에 반비례해 나누며, 환승역은 노선마다 몫을 받습니다. 역 1km 밖 일자리는 빠집니다. ② 이동시간 = 출발역까지 도보(직선거리×1.3, 분속 80m) + 차내시간(구간 길이 ÷ 노선별 평균속도) + 환승 1회당 4분. 배차간격(기다리는 시간)은 넣지 않았습니다. ③ 시간 감쇠: 30분까지 1, 45분 0.95, 60분 0.8, 75분 0.2, 90분 이상 0. 출발역 자신의 일자리도 포함합니다. 지점에서 1.5km 안의 역(노선마다 가장 가까운 역)을 출발 후보로 두고, 목적지마다 가장 빠른 경로를 씁니다. 250m 격자로 미리 계산했습니다.</p>
+  <p><b>역 중요도</b> = (그 역의 연간 승하차 인원 ÷ 수도권 역 중간값)<sup>반영 정도</sup>, 0.3~3배로 제한. 역이 각 노선에 주는 값에 곱합니다. 자료: 철도통계(KRIC) 2025년 도시철도 운영기관별 역별 승강차실적(서울교통공사·인천교통공사·공항철도·9호선·신분당선·경전철 등)과 코레일 수도권전철 역별 실적(3·6·9·12월 합×3으로 연간 환산). 한 역에 여러 운영기관 자료가 있으면 더했습니다. 코레일 자료 중 같은 노선 다른 역의 3배를 넘는 이상값(구일·신도림 경인선·제기동·회기 등)은 뺐습니다. GTX-A, 인천공항 자기부상, 구리 8호선 구간 등은 자료가 없어 1배입니다.</p>
+ <p><b>일자리 점수</b> = 이 지점에서 지하철로 갈 수 있는 일자리 수를 이동시간으로 깎아 더한 값(중력모형). ① 통계청 2024년 100m 격자 종사자 수를, 격자 중심에서 1km 안에 있는 역에 나눠 줍니다. 노선마다 가장 가까운 역 하나씩을 후보로 두고 거리에 반비례해 나누며, 환승역은 노선마다 몫을 받습니다. 역 1km 밖 일자리는 빠집니다. ② 이동시간 = 출발역까지 도보(직선거리×1.3, 분속 80m) + 차내시간(구간 길이 ÷ 노선별 평균속도) + 환승 1회당 4분. 배차간격(기다리는 시간)은 넣지 않았습니다. ③ 시간 감쇠: 30분까지 1, 45분 0.95, 60분 0.8, 75분 0.2, 90분 이상 0. 출발역 자신의 일자리도 포함합니다. 지점에서 1.5km 안의 역(노선마다 가장 가까운 역)을 출발 후보로 두고, 목적지마다 가장 빠른 경로를 씁니다. 250m 격자로 미리 계산했습니다.</p>
  <p><b>종합 점수</b> = (교통 가중치 × 교통 점수 + 일자리 가중치 × 일자리 점수) ÷ 가중치 합. 교통 점수는 역세권 온도를 색 상한 기준 0~1로, 일자리 점수는 일자리 색 상한 기준 0~1로 바꾼 값입니다.</p>
  <p>노선별 평균속도(추정): 서울 지하철 30~36km/h, 9호선 급행 47, 수인분당 37, 경의중앙 40, 경강 45, 경춘 50, 신분당선 50, 공항철도·서해선 55, 신안산선 60, GTX 100, 경전철 25~38.</p>
  <p>운행 기준: 2026년 12월. 신안산선·위례선·동북선·7호선 옥정/청라 연장·GTX-B·C, GTX-A 삼성역은 미개통으로 계획 노선에 넣었습니다.</p>
@@ -161,14 +166,15 @@ const boost=(S,mx,b)=>S>0?S*(1+b*(S/mx-1)):0;
 const kern=(d,R)=>{if(d>=R)return 0;const q=1-(d/R)**2;return q*q};
 let D,map,heat,K,pick,selSt=null,lines=[],stOv=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const st=()=>({a:+$('alpha').value,maxd:+$('maxd').value,mb:+$('mb').value,gx:+$('gx').value,lt:+$('lt').value,cap:+$('cap').value,lg:$('logs').checked,plan:$('plan').checked,wt:+$('wt').value,wj:+$('wj').value,jc:+$('jc').value});
+const st=()=>({a:+$('alpha').value,maxd:+$('maxd').value,mb:+$('mb').value,gx:+$('gx').value,lt:+$('lt').value,cap:+$('cap').value,lg:$('logs').checked,plan:$('plan').checked,wt:+$('wt').value,gi:+$('gi').value,wj:+$('wj').value,jc:+$('jc').value});
 const nL=(s,plan)=>s.o.length+(plan?s.p.length:0);
 const wOf=(n,a)=>1+a*(n-1);
 const EXP=new Set(['GTX-A','GTX-B','GTX-C','신분당선','신안산선','남부광역급행철도']);
 const LRT=new Set(['의정부경전철','용인경전철','우이신설선','신림선','김포도시철도','인천2호선','인천공항 자기부상','위례선','동북선','서부선','면목선','목동선','난곡선','강북횡단선','위례신사선']);
 const lType=i=>EXP.has(D.lines[i].n)?'x':LRT.has(D.lines[i].n)?'l':'n';
 const pos=(s,l)=>s.lc?.[l]||[s.a,s.g];
-function shares(s,plan,o=st()){const ls=plan?[...s.o,...s.p]:s.o;const v=ls.map(i=>{const t=lType(i);return [i,t=='x'?o.gx:t=='l'?o.lt:1]}).sort((x,y)=>y[1]-x[1]);const tb=1+o.a*(v.length-1);return v.map(([i,x])=>[i,x*tb])}
+const MED=586;const imp=(s,g)=>s.r&&g>0?Math.min(3,Math.max(0.3,(s.r/MED)**g)):1;
+function shares(s,plan,o=st()){const ls=plan?[...s.o,...s.p]:s.o;const v=ls.map(i=>{const t=lType(i);return [i,t=='x'?o.gx:t=='l'?o.lt:1]}).sort((x,y)=>y[1]-x[1]);const tb=(1+o.a*(v.length-1))*imp(s,o.gi);return v.map(([i,x])=>[i,x*tb])}
 function sW(s,plan,o=st()){const n=nL(s,plan);return n?1+o.a*(n-1):0}
 const LL=(a,g)=>new K.LatLng(a,g);
 let JB=null;
@@ -254,7 +260,7 @@ function score(la,lg){
 }
 function showStation(s){
  const {a,plan}=st(),n=nL(s,plan);selSt=s;setPick(s.a,s.g);
- $('info').innerHTML=`<div class="nm">${esc(s.n)}</div>${chips(s)}<div>${n?`환승역 가점 <b>×${sW(s,plan).toFixed(2)}</b> (노선마다 적용) · 반경 ${(st().maxd/1000).toFixed(1)}km 안에 영향`:'현재 운행 노선 없음 (계획 노선만)'}</div><div class="muted" style="margin-top:6px">역 위치의 온도 <b>${score(s.a,s.g).total.toFixed(2)}</b> (주변 역 합산)</div><div style="margin-top:8px">${summary(s.a,s.g,score(s.a,s.g).total)}<div class="muted">이 역에 배정된 일자리(역 1km 안) 약 ${(stJobs(D.st.indexOf(s),plan)/1e4).toFixed(1)}만 명</div></div>`;
+ $('info').innerHTML=`<div class="nm">${esc(s.n)}</div>${chips(s)}<div>${n?`환승역 가점 <b>×${sW(s,plan).toFixed(2)}</b> (노선마다 적용) · 반경 ${(st().maxd/1000).toFixed(1)}km 안에 영향`:'현재 운행 노선 없음 (계획 노선만)'}</div><div class="muted" style="margin-top:6px">역 위치의 온도 <b>${score(s.a,s.g).total.toFixed(2)}</b> (주변 역 합산)</div><div class="muted">${s.r?`2025년 승하차 약 ${s.r.toLocaleString()}만 명 → 역 중요도 <b>×${imp(s,st().gi).toFixed(2)}</b>`:'승하차 자료 없음 → 역 중요도 ×1'}</div><div style="margin-top:8px">${summary(s.a,s.g,score(s.a,s.g).total)}<div class="muted">이 역에 배정된 일자리(역 1km 안) 약 ${(stJobs(D.st.indexOf(s),plan)/1e4).toFixed(1)}만 명</div></div>`;
 }
 function showPoint(la,lg){
  const LA=la,LG=lg,r=score(la,lg),b=r.best;setPick(la,lg);selSt=null;
@@ -287,6 +293,7 @@ function start(){
  $('q').addEventListener('change',()=>{const v=$('q').value.trim();const s=D.st.find(s=>s.n===v)||D.st.find(s=>s.n.startsWith(v));if(s){map.setLevel(4);map.setCenter(LL(s.a,s.g));showStation(s)}});
  $('alpha').addEventListener('input',()=>{aNote();redraw();selSt&&showStation(selSt)});
  $('maxd').addEventListener('input',()=>{dNote();redraw();selSt&&showStation(selSt)});
+ const giNote=()=>{const g=+$('gi').value;$('giOut').textContent=g.toFixed(2);$('giNote').textContent=g?`2025년 역별 승하차 인원이 중간값(연 586만 명)의 10배인 역 ×${Math.min(3,10**g).toFixed(2)}, 10분의 1인 역 ×${Math.max(0.3,0.1**g).toFixed(2)}. 범위 0.3~3배, 자료 없는 역은 1배.`:'반영 안 함: 승하차 인원과 관계없이 모든 역을 같게 봅니다.'};giNote();$('gi').addEventListener('input',()=>{giNote();redraw();selSt&&showStation(selSt)});
  for(const id of ['gx','lt','mb'])$(id).addEventListener('input',()=>{dNote();redraw();selSt&&showStation(selSt)});
  $('cap').addEventListener('input',()=>{dNote();legend();redraw()});
  for(const id of ['wt','wj','jc'])$(id).addEventListener('input',()=>{$('wtOut').textContent=(+$('wt').value).toFixed(1);$('wjOut').textContent=(+$('wj').value).toFixed(1);$('jcOut').textContent=$('jc').value+'만 명';legend();redraw();selSt&&showStation(selSt)});
