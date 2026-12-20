@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>geocode helper</title></head><body>
+<p id="s">ready</p>
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=9dcbb12d25487e76405e8659def45fa8&libraries=services&autoload=false"></script>
+<script>
+// 주소 목록을 postMessage로 받아 카카오 지오코딩 후 결과를 부모 창에 돌려준다 (학원 밀집도 테스트용)
+kakao.maps.load(()=>{
+ const g=new kakao.maps.services.Geocoder();
+ const one=a=>new Promise(r=>g.addressSearch(a,(res,st)=>r(st===kakao.maps.services.Status.OK&&res[0]?[+res[0].y,+res[0].x]:null)));
+ addEventListener('message',async e=>{
+  const list=e.data&&e.data.addrs;if(!list)return;const out=new Array(list.length);let done=0,i=0;
+  async function worker(){while(i<list.length){const k=i++;out[k]=await one(list[k]);done++;if(done%200==0){document.getElementById('s').textContent=done;e.source.postMessage({progress:done},'*')}}}
+  await Promise.all(Array.from({length:8},worker));
+  e.source.postMessage({result:out},'*');
+ });
+ parent.postMessage({ready:true},'*');
+});
+</script></body></html>
