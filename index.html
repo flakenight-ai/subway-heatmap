@@ -68,7 +68,7 @@ details p{margin:6px 0}
 <aside>
  <header>
   <h1>수도권 <b>역세권</b> 온도</h1>
-  <p class="lead">각 지점에 닿는 지하철 노선의 영향을 더해 온도처럼 칠한 역세권 지도입니다. 역에 가까울수록, 주변을 지나는 노선이 많을수록, 광역철도일수록, 승하차가 많고 지하철로 닿는 일자리가 많은 역일수록 붉어집니다.</p>
+  <p class="lead">각 지점에 닿는 지하철 노선의 영향으로 온도처럼 칠한 역세권 지도입니다. 역에 가까울수록, 주변을 지나는 노선이 많을수록, 광역철도일수록, 승하차가 많고 지하철로 닿는 일자리가 많은 역일수록 붉어집니다.</p>
  </header>
  <div class="figs">
   <div><strong id="fSt">–</strong>운행 중인 역</div>
@@ -87,8 +87,8 @@ details p{margin:6px 0}
    <input type="range" id="alpha" min="0" max="1" step="0.05" value="0">
    <small id="aNote"></small>
   </label>
-  <label class="r">일자리 가점 <output id="jbOut">1.0</output>
-   <input type="range" id="jb" min="0" max="5" step="0.1" value="1">
+  <label class="r">일자리 가점 <output id="jbOut">3.0</output>
+   <input type="range" id="jb" min="0" max="10" step="0.1" value="3">
    <small id="jbNote"></small>
   </label>
   <label class="r">일자리 거리 감쇠 <output id="tauOut">10분</output>
@@ -107,6 +107,7 @@ details p{margin:6px 0}
    <input type="range" id="lt" min="0.2" max="1" step="0.05" value="0.5">
    <small>의정부·용인·우이신설·신림·김포골드라인·인천2호선·인천공항 자기부상, 계획 중인 위례선·동북선·서부선 등 경전철 노선의 영향 세기 배율.</small>
   </label>
+  <label class="chk"><input type="checkbox" id="agg" checked> 여러 노선이 닿으면 가장 높은 값 하나만 반영 (끄면 노선 값을 합산하고 다중 노선 보너스 적용)</label>
   <label class="r">다중 노선 보너스 <output id="bOut">0.50</output>
    <input type="range" id="mb" min="0" max="1.5" step="0.05" value="0.5">
    <small id="bNote"></small>
@@ -115,8 +116,8 @@ details p{margin:6px 0}
    <input type="range" id="maxd" min="500" max="3000" step="100" value="1500">
    <small>역에서 이 거리를 넘으면 그 역의 영향은 0입니다. 역 바로 앞이 1, 반경 끝으로 갈수록 부드럽게 줄어듭니다.</small>
   </label>
-  <label class="r">색 상한 <output id="cOut">20.0</output>
-   <input type="range" id="cap" min="2" max="150" step="1" value="20">
+  <label class="r">색 상한 <output id="cOut">10.0</output>
+   <input type="range" id="cap" min="2" max="150" step="1" value="10">
    <small>합산 점수가 이 값 이상이면 가장 붉은색으로 칠합니다. 기본 설정에서 수도권 최고치는 약 57, 상위 1%는 약 20입니다.</small>
   </label>
   <label class="chk"><input type="checkbox" id="logs" checked> 로그 스케일 (낮은 값과 높은 값의 차이를 함께 보기)</label>
@@ -158,7 +159,7 @@ const boost=(S,mx,b)=>S>0?S*(1+b*(S/mx-1)):0;
 const kern=(d,R)=>{if(d>=R)return 0;const q=1-(d/R)**2;return q*q};
 let D,map,heat,K,pick,selSt=null,lines=[],stOv=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const st=()=>({a:+$('alpha').value,maxd:+$('maxd').value,mb:+$('mb').value,gx:+$('gx').value,lt:+$('lt').value,cap:+$('cap').value,lg:$('logs').checked,plan:$('plan').checked,wt:1,gi:+$('gi').value,wj:0,jc:800,jb:+$('jb').value});
+const st=()=>({a:+$('alpha').value,maxd:+$('maxd').value,mb:+$('mb').value,gx:+$('gx').value,lt:+$('lt').value,mx1:$('agg').checked,cap:+$('cap').value,lg:$('logs').checked,plan:$('plan').checked,wt:1,gi:+$('gi').value,wj:0,jc:800,jb:+$('jb').value});
 const nL=(s,plan)=>s.o.length+(plan?s.p.length:0);
 const wOf=(n,a)=>1+a*(n-1);
 const EXP=new Set(['GTX-A','GTX-B','GTX-C','신분당선','신안산선','남부광역급행철도']);
@@ -215,7 +216,7 @@ function makeHeat(){
   }
   const off=document.createElement('canvas');off.width=W;off.height=Hh;const oc=off.getContext('2d'),img=oc.createImageData(W,Hh),px=img.data;
   const RL=new Float64Array(Hh),CL=new Float64Array(W);for(let y=0;y<Hh;y++)RL[y]=proj.coordsFromContainerPoint(new K.Point(0,y*S)).getLat();for(let x=0;x<W;x++)CL[x]=proj.coordsFromContainerPoint(new K.Point(x*S,0)).getLng();
-  for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const i=y*W+x,v=boost(F[i],X[i],o.mb),jv=o.wj>0?jobsAt(RL[y],CL[x],plan):0;if(v<=0.005&&jv<=0)continue;const [t,T,Jn,wt,wj]=comb(v,jv,o);const pres=Math.min(1,Math.max(wt>0?v/0.12:0,wj>0?Jn/0.03:0));if(pres<=0)continue;const k=Math.round(t*255)*3,j=i*4;px[j]=LUT[k];px[j+1]=LUT[k+1];px[j+2]=LUT[k+2];px[j+3]=Math.round(pres*(130+60*t))}
+  for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const i=y*W+x,v=o.mx1?X[i]:boost(F[i],X[i],o.mb),jv=o.wj>0?jobsAt(RL[y],CL[x],plan):0;if(v<=0.005&&jv<=0)continue;const [t,T,Jn,wt,wj]=comb(v,jv,o);const pres=Math.min(1,Math.max(wt>0?v/0.12:0,wj>0?Jn/0.03:0));if(pres<=0)continue;const k=Math.round(t*255)*3,j=i*4;px[j]=LUT[k];px[j+1]=LUT[k+1];px[j+2]=LUT[k+2];px[j+3]=Math.round(pres*(130+60*t))}
   oc.putImageData(img,0,0);
   const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,W*S,Hh*S);
  };
@@ -249,16 +250,16 @@ function score(la,lg){
  const o=st(),{maxd,plan}=o;let best=null;const per=new Map();
  for(const s of D.st){if(!nL(s,plan))continue;const d0=hav(la,lg,s.a,s.g);if(!best||d0<best.d)best={s,d:d0};if(d0>maxd+800)continue;
   for(const [l,sh] of shares(s,plan,o)){const [pa,pg]=pos(s,l),d=hav(la,lg,pa,pg),k=kern(d,maxd);if(k<=0)continue;const cur=per.get(l);if(!cur||d<cur.d)per.set(l,{s,l,d,c:sh*k})}}
- const list=[...per.values()].sort((x,y)=>y.c-x.c),mx=list.reduce((m,x)=>Math.max(m,x.c),0);const sum=list.reduce((t,x)=>t+x.c,0),ne=list.length?sum/mx:0;return {total:boost(sum,mx||1,o.mb),sum,ne,list,best};
+ const list=[...per.values()].sort((x,y)=>y.c-x.c),mx=list.reduce((m,x)=>Math.max(m,x.c),0);const sum=list.reduce((t,x)=>t+x.c,0),ne=list.length?sum/mx:0;return {total:o.mx1?mx:boost(sum,mx||1,o.mb),sum,ne,list,best,mx1:o.mx1};
 }
 function showStation(s){
  const {a,plan}=st(),n=nL(s,plan);selSt=s;setPick(s.a,s.g);
- $('info').innerHTML=`<div class="nm">${esc(s.n)}</div>${chips(s)}<div>${n?`환승역 가점 <b>×${sW(s,plan).toFixed(2)}</b> (노선마다 적용) · 반경 ${(st().maxd/1000).toFixed(1)}km 안에 영향`:'현재 운행 노선 없음 (계획 노선만)'}</div><div class="muted" style="margin-top:6px">역 위치의 온도 <b>${score(s.a,s.g).total.toFixed(2)}</b> (주변 역 합산)</div><div class="muted">${s.r?`2025년 승하차 약 ${s.r.toLocaleString()}만 명 → 역 중요도 <b>×${imp(s,st().gi).toFixed(2)}</b>`:'승하차 자료 없음 → 역 중요도 ×1'}</div><div class="muted">지하철 90분 안 일자리 약 ${Math.round(stJ(s,plan)).toLocaleString()}만 명 → 일자리 가점 <b>×${jobW(s,plan,st().jb).toFixed(2)}</b></div><div class="muted">이 역에 배정된 일자리(역 1km 안) 약 ${(stJobs(D.st.indexOf(s),plan)/1e4).toFixed(1)}만 명</div>`;
+ $('info').innerHTML=`<div class="nm">${esc(s.n)}</div>${chips(s)}<div>${n?`환승역 가점 <b>×${sW(s,plan).toFixed(2)}</b> (노선마다 적용) · 반경 ${(st().maxd/1000).toFixed(1)}km 안에 영향`:'현재 운행 노선 없음 (계획 노선만)'}</div><div class="muted" style="margin-top:6px">역 위치의 온도 <b>${score(s.a,s.g).total.toFixed(2)}</b></div><div class="muted">${s.r?`2025년 승하차 약 ${s.r.toLocaleString()}만 명 → 역 중요도 <b>×${imp(s,st().gi).toFixed(2)}</b>`:'승하차 자료 없음 → 역 중요도 ×1'}</div><div class="muted">지하철 90분 안 일자리 약 ${Math.round(stJ(s,plan)).toLocaleString()}만 명 → 일자리 가점 <b>×${jobW(s,plan,st().jb).toFixed(2)}</b></div><div class="muted">이 역에 배정된 일자리(역 1km 안) 약 ${(stJobs(D.st.indexOf(s),plan)/1e4).toFixed(1)}만 명</div>`;
 }
 function showPoint(la,lg){
  const LA=la,LG=lg,r=score(la,lg),b=r.best;setPick(la,lg);selSt=null;
- $('info').innerHTML=`<div class="muted">이 지점의 역세권 온도</div><div class="nm">${r.total.toFixed(2)} <span style="font-weight:400;font-size:14px;color:var(--mute)">· 반영된 노선 ${r.list.length}개</span></div>${r.list.length>1?`<div class="muted">노선 합 ${r.sum.toFixed(2)} × 다중 노선 보너스 ${(1+st().mb*(r.ne-1)).toFixed(2)} (유효 노선 수 ${r.ne.toFixed(1)})</div>`:''}`+
-  (r.list.length?`<div style="margin:6px 0">${r.list.slice(0,6).map(x=>`<div>${esc(D.lines[x.l].n)} <span class="muted">${esc(x.s.n)} ${Math.round(x.d).toLocaleString()}m</span> <b>+${x.c.toFixed(2)}</b></div>`).join('')}${r.list.length>6?`<div class="muted">외 ${r.list.length-6}개 노선</div>`:''}</div>`:'')+
+ $('info').innerHTML=`<div class="muted">이 지점의 역세권 온도</div><div class="nm">${r.total.toFixed(2)} <span style="font-weight:400;font-size:14px;color:var(--mute)">· 반영된 노선 ${r.list.length}개</span></div>${r.list.length>1&&r.mx1?`<div class="muted">가장 높은 노선 값 하나만 반영 (나머지 ${r.list.length-1}개 노선은 표시만)</div>`:''}${r.list.length>1&&!r.mx1?`<div class="muted">노선 합 ${r.sum.toFixed(2)} × 다중 노선 보너스 ${(1+st().mb*(r.ne-1)).toFixed(2)} (유효 노선 수 ${r.ne.toFixed(1)})</div>`:''}`+
+  (r.list.length?`<div style="margin:6px 0">${r.list.slice(0,6).map(x=>`<div>${esc(D.lines[x.l].n)} <span class="muted">${esc(x.s.n)} ${Math.round(x.d).toLocaleString()}m</span> <b>${r.mx1?'':'+'}${x.c.toFixed(2)}</b></div>`).join('')}${r.list.length>6?`<div class="muted">외 ${r.list.length-6}개 노선</div>`:''}</div>`:'')+
   `${summary(LA,LG,r.total)}<div class="muted">가장 가까운 역 ${esc(b.s.n)} 직선 ${Math.round(b.d).toLocaleString()}m, 도보 약 ${Math.round(b.d*1.3/80)}분(경로 보정 1.3배)</div>`;
 }
 function figs(){
@@ -288,6 +289,7 @@ function start(){
  $('maxd').addEventListener('input',()=>{dNote();redraw();selSt&&showStation(selSt)});
  const giNote=()=>{const g=+$('gi').value;$('giOut').textContent=g.toFixed(2);$('giNote').textContent=g?`2025년 역별 승하차 인원이 중간값(연 586만 명)의 10배인 역 ×${Math.min(3,10**g).toFixed(2)}, 10분의 1인 역 ×${Math.max(0.3,0.1**g).toFixed(2)}. 범위 0.3~3배, 자료 없는 역은 1배.`:'반영 안 함: 승하차 인원과 관계없이 모든 역을 같게 봅니다.'};giNote();$('gi').addEventListener('input',()=>{giNote();redraw();selSt&&showStation(selSt)});
  for(const id of ['gx','lt','mb'])$(id).addEventListener('input',()=>{dNote();redraw();selSt&&showStation(selSt)});
+ $('agg').addEventListener('change',()=>{$('cap').value=$('agg').checked?10:35;dNote();legend();redraw();selSt&&showStation(selSt)});
  $('cap').addEventListener('input',()=>{dNote();legend();redraw()});
  const jbNote=()=>{const b=+$('jb').value,t=curTau(),[c,f]=TAUX[t];$('jbOut').textContent=b.toFixed(1);$('jbNote').textContent=b?`역에서 지하철로 갈 수 있는 일자리(이동시간으로 깎은 값) ${NORM[t]}만 명당 +${b.toFixed(1)}배. 강남·여의도 같은 도심 역 약 ×${(1+b*c).toFixed(2)}, 수원 같은 외곽 역 약 ×${(1+b*f).toFixed(2)}, 춘천 ×1.00.`:'반영 안 함.'};
  const tauNote=()=>{const t=curTau(),e=m=>Math.exp(-m/t).toFixed(m/t>3?3:2);$('tauOut').textContent=t+'분';$('tauNote').textContent=`일자리 가중치 = e^(−분/${t}). 10분 ${e(10)}, 30분 ${e(30)}, 60분 ${e(60)}, 90분 이상 0. 작을수록 가까운 일자리만 칩니다.`};tauNote();$('tau').addEventListener('input',()=>{JW=[new Map(),new Map()];tauNote();jbNote();redraw();selSt&&showStation(selSt)});jbNote();$('jb').addEventListener('input',()=>{jbNote();redraw();selSt&&showStation(selSt)});
