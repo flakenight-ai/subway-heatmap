@@ -136,12 +136,12 @@ details p{margin:6px 0}
   </label>
   </details>
   <details class="grp"><summary>아파트 대단지</summary>
-  <label class="r">대단지 점수 <output id="abOut">4.0</output>
-   <input type="range" id="ab" min="0" max="20" step="0.5" value="4">
+  <label class="r">대단지 점수 <output id="abOut">0.5</output>
+   <input type="range" id="ab" min="0" max="20" step="0.1" value="0.5">
    <small id="abNote"></small>
   </label>
-  <label class="r">대단지 판정 반경 <output id="apROut">2.0km</output>
-   <input type="range" id="apR" min="500" max="3000" step="100" value="2000">
+  <label class="r">대단지 판정 반경 <output id="apROut">3.0km</output>
+   <input type="range" id="apR" min="500" max="3000" step="100" value="3000">
    <small>이 반경 안 아파트 세대수를 거리에 따라 깎아 더합니다. 넓힐수록 대단지가 넓게 몰린 지역이 높게 나옵니다.</small>
   </label>
   <label class="chk"><input type="checkbox" id="apRent"> 대단지 점수에서 임대 단지 제외</label>
@@ -155,7 +155,7 @@ details p{margin:6px 0}
   <details class="grp" open><summary>지도 표시</summary>
   <label class="r">색 상한 <output id="cOut">16.0</output>
    <input type="range" id="cap" min="2" max="150" step="1" value="16">
-   <small>합산 점수가 이 값 이상이면 가장 붉은색으로 칠합니다. 기본 설정에서 교통만의 최고치는 약 14(강남역)이고, 아파트 대단지 점수를 더하면 강남역 약 20, 고양 행신동 약 24까지 올라갑니다.</small>
+   <small>합산 점수가 이 값 이상이면 가장 붉은색으로 칠합니다. 기본 설정에서 교통만의 최고치는 약 14(강남역)이고, 아파트 대단지 점수(기본 1만 세대당 0.5점, 반경 3km)를 더하면 강남역 약 15.4가 됩니다.</small>
   </label>
   <label class="chk"><input type="checkbox" id="logs" checked> 로그 스케일 (낮은 값과 높은 값의 차이를 함께 보기)</label>
   <label class="chk"><input type="checkbox" id="showLines" checked> 노선 표시</label>
@@ -176,7 +176,7 @@ details p{margin:6px 0}
   <p>색은 기본으로 로그 스케일(log(1+점수)/log(1+상한))이라, 역 1~2개 지역과 도심 사이의 차이가 모두 보입니다. 두 역의 반경이 겹치는 곳은 두 값을 더하므로, 역이 촘촘한 도심은 역 바로 앞보다 역 사이가 더 뜨거울 수도 있습니다. 거리는 직선거리이며 실제 도보 경로는 보통 1.2~1.4배입니다.</p>
   <p><b>역 중요도</b> = (그 역의 연간 승하차 인원 ÷ 수도권 역 중간값)<sup>반영 정도</sup>, 0.3~3배로 제한. 역이 각 노선에 주는 값에 곱합니다. 자료: 철도통계(KRIC) 2025년 도시철도 운영기관별 역별 승강차실적(서울교통공사·인천교통공사·공항철도·9호선·신분당선·경전철 등)과 코레일 수도권전철 역별 실적(3·6·9·12월 합×3으로 연간 환산). 한 역에 여러 운영기관 자료가 있으면 더했습니다. 코레일 자료 중 같은 노선 다른 역의 3배를 넘는 이상값(구일·신도림 경인선·제기동·회기 등)은 뺐습니다. GTX-A, 인천공항 자기부상, 구리 8호선 구간 등은 자료가 없어 1배입니다.</p>
  <p><b>일자리 가점</b> = 1 + 가점 × (역에서 지하철로 갈 수 있는 일자리 ÷ 기준값). 기준값은 감쇠별로 수도권 최고치에 맞춘 값(τ 5·10·15·20·30분 → 40·100·170·240·350만 명). 환승역 가점처럼 그 역이 각 노선에 주는 값에 곱합니다. 일자리 수 = 이 지점에서 지하철로 갈 수 있는 일자리 수를 이동시간으로 깎아 더한 값(중력모형). ① 통계청 2024년 100m 격자 종사자 수를, 격자 중심에서 1km 안에 있는 역에 나눠 줍니다. 노선마다 가장 가까운 역 하나씩을 후보로 두고 거리에 반비례해 나누며, 환승역은 노선마다 몫을 받습니다. 역 1km 밖 일자리는 빠집니다. ② 이동시간 = 출발역까지 도보(직선거리×1.3, 분속 80m) + 차내시간(구간 길이 ÷ 노선별 평균속도) + 환승 1회당 4분. 배차간격(기다리는 시간)은 넣지 않았습니다. ③ 시간 감쇠: 음의 지수 함수 e^(−분/τ), τ는 '일자리 거리 감쇠' 슬라이더(5·10·15·20·30분, 기본 10분). τ=10이면 10분 0.37, 30분 0.05, 60분 0.002, 90분 이상 0. 출발역 자신의 일자리도 포함합니다. 지점에서 1.5km 안의 역(노선마다 가장 가까운 역)을 출발 후보로 두고, 목적지마다 가장 빠른 경로를 씁니다. 250m 격자로 미리 계산했습니다.</p>
-  <p><b>대단지 점수</b> = 가중치 × (반경(기본 2km) 안 아파트 세대수 ÷ 1만 세대). 지점의 온도 = 교통 온도 + 대단지 점수이며, 대단지 점수는 지하철 영향과 별도로 더합니다. 세대수는 단지 위치에서 멀어질수록 (1−(거리/반경)²)²로 깎아 더합니다. 자료: 국토교통부 공동주택 단지 목록·기본정보(K-apt 의무관리 단지, 경기·인천), 서울 열린데이터광장 서울시 공동주택 아파트 정보(서울), 좌표는 공간정보 오픈플랫폼(VWorld) 지오코더와 서울시 제공 좌표. 임대 제외, 단지 최소 세대수, 사용승인 연도로 거를 수 있습니다.</p>
+  <p><b>대단지 점수</b> = 가중치 × (반경(기본 3km) 안 아파트 세대수 ÷ 1만 세대). 지점의 온도 = 교통 온도 + 대단지 점수이며, 대단지 점수는 지하철 영향과 별도로 더합니다. 세대수는 단지 위치에서 멀어질수록 (1−(거리/반경)²)²로 깎아 더합니다. 자료: 국토교통부 공동주택 단지 목록·기본정보(K-apt 의무관리 단지, 경기·인천), 서울 열린데이터광장 서울시 공동주택 아파트 정보(서울), 좌표는 공간정보 오픈플랫폼(VWorld) 지오코더와 서울시 제공 좌표. 임대 제외, 단지 최소 세대수, 사용승인 연도로 거를 수 있습니다.</p>
  <p>노선별 평균속도(추정): 서울 지하철 30~36km/h, 9호선 급행 47, 수인분당 37, 경의중앙 40, 경강 45, 경춘 50, 신분당선 50, 공항철도·서해선 55, 신안산선 60, GTX 100, 경전철 25~38.</p>
  <p>운행 기준: 2026년 12월. 신안산선·위례선·동북선·7호선 옥정/청라 연장·GTX-B·C, GTX-A 삼성역은 미개통으로 계획 노선에 넣었습니다.</p>
  </details>
@@ -210,7 +210,7 @@ const TAUS=[5,10,15,20,30],NORM={5:40,10:100,15:170,20:240,30:350},TAUX={5:[.73,
 function shares(s,plan,o=st()){const ls=plan?[...s.o,...s.p]:s.o;const v=ls.map(i=>{const t=lType(i);return [i,t=='x'?o.gx:t=='l'?o.lt:1]}).sort((x,y)=>y[1]-x[1]);const tb=(1+o.a*(v.length-1))*imp(s,o.gi)*jobW(s,plan,o.jb);return v.map(([i,x])=>[i,x*tb])}
 function sW(s,plan,o=st()){const n=nL(s,plan);return n?1+o.a*(n-1):0}
 const LL=(a,g)=>new K.LatLng(a,g);
-let JB=null,AP=null,AG=null,AF=[];const APN=10000;let APR=2000;
+let JB=null,AP=null,AG=null,AF=[];const APN=10000;let APR=3000;
 async function loadApts(){try{const r=await fetch('apts.json?v=20261222a');if(!r.ok)return null;return await r.json()}catch(e){return null}}
 function buildApt(){APR=+$('apR').value;if(!AP||!JB){AG=null;return}const g=JB.g,G=new Float32Array(g.nx*g.ny),rent=$('apRent').checked,mn=+$('apMin').value,yr=+$('apYr').value;const ry=APR/111320/g.dla,cosl=Math.cos(37.5*Math.PI/180),rx=APR/(111320*cosl)/g.dlg;let n=0,hs=0;
  AF=[];for(const [h,la,lg,t,y] of AP.d){if(rent&&t==1)continue;if(h<mn)continue;if(yr>1970&&(!y||y<yr))continue;n++;AF.push([h,la,lg]);hs+=h;const fy=(la-g.la0)/g.dla,fx=(lg-g.lg0)/g.dlg;for(let yy=Math.max(0,Math.ceil(fy-ry));yy<=Math.min(g.ny-1,Math.floor(fy+ry));yy++)for(let xx=Math.max(0,Math.ceil(fx-rx));xx<=Math.min(g.nx-1,Math.floor(fx+rx));xx++){const dy=(yy-fy)*g.dla*111320,dx=(xx-fx)*g.dlg*111320*cosl,q=(dx*dx+dy*dy)/(APR*APR);if(q<1)G[yy*g.nx+xx]+=h*(1-q)*(1-q)}}
